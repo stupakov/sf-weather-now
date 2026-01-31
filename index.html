@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SF Weather Now</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(145deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      --card-bg: rgba(255, 255, 255, 0.97);
+      --text-dark: #1a1a2e;
+      --text-muted: #64748b;
+      --accent: #e94560;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-gradient);
+      min-height: 100vh;
+      color: var(--text-dark);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .app {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    h1 {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-size: clamp(2.5rem, 7vw, 4rem);
+      font-weight: 400;
+      color: #fff;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      text-shadow: 0 4px 30px rgba(0,0,0,0.3);
+    }
+
+    h1 span {
+      color: var(--accent);
+    }
+
+    .tagline {
+      margin-top: 0.75rem;
+      font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+      color: rgba(255,255,255,0.7);
+      font-weight: 300;
+      letter-spacing: 0.03em;
+    }
+
+    .update-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+      padding: 0.4rem 0.9rem;
+      background: rgba(255,255,255,0.1);
+      border-radius: 2rem;
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.8);
+      backdrop-filter: blur(10px);
+    }
+
+    .update-badge::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      background: #22c55e;
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .map-card {
+      background: var(--card-bg);
+      border-radius: 1.5rem;
+      box-shadow:
+        0 25px 100px rgba(0,0,0,0.4),
+        0 10px 40px rgba(0,0,0,0.2);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .map-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.75rem 1.5rem;
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+      background: linear-gradient(180deg, rgba(255,255,255,1) 0%, rgba(248,250,252,1) 100%);
+    }
+
+    /* Layer Tabs */
+    .map-section {
+      position: relative;
+    }
+
+    .layer-tabs {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 0.75rem;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 1rem;
+      padding: 6px;
+    }
+
+    .layer-tab {
+      flex: 1;
+      padding: 0.8rem 1.5rem;
+      border: none;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 0.75rem;
+      font-family: 'Inter', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.45);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .layer-tab:hover {
+      background: rgba(255, 255, 255, 0.18);
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .layer-tab.active {
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--text-dark);
+      font-weight: 600;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .layer-tab .tab-icon {
+      font-size: 1.25rem;
+    }
+
+    .scale-container {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .scale-bar {
+      width: 120px;
+      height: 10px;
+      border-radius: 5px;
+    }
+
+    .scale-bar.temp {
+      background: linear-gradient(90deg, #38bdf8 0%, #22c55e 25%, #fbbf24 50%, #f97316 75%, #ef4444 100%);
+    }
+
+    .scale-bar.humidity {
+      background: linear-gradient(90deg, #f0e4d2 0%, #a4d2c8 25%, #46a0b4 50%, #1e508c 75%, #0f1e46 100%);
+    }
+
+    .scale-labels {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 500;
+      font-size: 0.7rem;
+      margin-top: 2px;
+    }
+
+    .map-wrapper {
+      position: relative;
+      padding: 1rem;
+      touch-action: pan-x pan-y;
+    }
+
+    #weather-canvas {
+      display: block;
+      margin: 0 auto;
+      cursor: crosshair;
+    }
+
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.98);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      transition: all 0.5s ease;
+    }
+
+    .loading-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loader {
+      width: 50px;
+      height: 50px;
+      border: 3px solid #e2e8f0;
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      margin-top: 1.5rem;
+      font-size: 1rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+
+    /* Tooltip */
+    .tooltip {
+      position: fixed;
+      background: white;
+      padding: 1rem 1.25rem;
+      border-radius: 1rem;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.25), 0 0 0 1px rgba(0,0,0,0.05);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(5px);
+      transition: all 0.15s ease;
+      z-index: 1000;
+      min-width: 180px;
+      max-width: 240px;
+    }
+
+    .tooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tooltip-name {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.1rem;
+      color: var(--text-dark);
+      margin-bottom: 0.6rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .tooltip-weather {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+.tooltip-data {
+      flex: 1;
+    }
+
+    .tooltip-temp {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--text-dark);
+      line-height: 1;
+    }
+
+    .tooltip-details {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      margin-top: 0.4rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .tooltip-interpolated {
+      font-size: 0.7rem;
+      color: #94a3b8;
+      font-style: italic;
+      margin-top: 0.4rem;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 1.5rem;
+      padding: 1rem;
+      color: rgba(255,255,255,0.6);
+      font-size: 0.85rem;
+    }
+
+    footer a {
+      color: rgba(255,255,255,0.8);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    footer a:hover {
+      color: white;
+    }
+
+    /* Mobile Responsive */
+    @media (max-width: 640px) {
+      .app {
+        padding: 1rem;
+      }
+
+      .map-card {
+        border-radius: 1rem;
+      }
+
+      .map-header {
+        justify-content: center;
+        padding: 0.5rem 1rem;
+        gap: 0.75rem;
+      }
+
+      .layer-tabs {
+        gap: 4px;
+        margin-bottom: 0.5rem;
+      }
+
+      .layer-tab {
+        padding: 0.6rem 0.75rem;
+        font-size: 0.95rem;
+      }
+
+      .scale-container {
+        justify-content: center;
+      }
+
+      .map-wrapper {
+        padding: 0.5rem;
+      }
+
+      .tooltip {
+        min-width: 160px;
+        padding: 0.75rem 1rem;
+      }
+
+      .tooltip-name {
+        font-size: 1rem;
+      }
+
+      .tooltip-temp {
+        font-size: 1.5rem;
+      }
+
+      footer {
+        font-size: 0.8rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>SF Weather <span>Now</span></h1>
+      <p class="tagline">Real-time microclimate data across San Francisco</p>
+      <div class="update-badge" id="update-time">Loading...</div>
+    </header>
+
+    <div class="map-section">
+      <div class="layer-tabs">
+        <button class="layer-tab active" data-layer="temp">
+          <span class="tab-icon">🌡️</span>
+          <span>Temperature</span>
+        </button>
+        <button class="layer-tab" data-layer="humidity">
+          <span class="tab-icon">💧</span>
+          <span>Humidity</span>
+        </button>
+      </div>
+
+      <div class="map-card">
+        <div class="map-header">
+          <div class="scale-container" id="scale-container">
+          <span id="scale-label">Temperature</span>
+          <div>
+            <div class="scale-bar temp" id="scale-bar"></div>
+            <div class="scale-labels" id="scale-labels">
+              <span>45°F</span>
+              <span>60°F</span>
+              <span>75°F</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="loading-overlay" id="loading">
+        <div class="loader"></div>
+        <p class="loading-text">Fetching microclimate data...</p>
+      </div>
+
+      <div class="tooltip" id="tooltip">
+        <div class="tooltip-name" id="tooltip-name"></div>
+        <div class="tooltip-weather">
+          <div class="tooltip-data">
+            <div class="tooltip-temp" id="tooltip-temp"></div>
+            <div class="tooltip-details">
+              <span id="tooltip-humidity"></span>
+              <span id="tooltip-sensors"></span>
+            </div>
+            <div class="tooltip-interpolated" id="tooltip-interpolated"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="map-wrapper">
+        <canvas id="weather-canvas"></canvas>
+      </div>
+
+    </div>
+    </div>
+
+    <footer>
+      Powered by <a href="https://microclimates.solofounders.com" target="_blank" rel="noopener">SF Microclimates API</a>
+    </footer>
+  </div>
+
+  <script>
+    // Canonical 50 neighborhoods from the SF Microclimates API
+    const SF_NEIGHBORHOODS = {
+      financial_district: { name: "Financial District", bounds: { nwLat: 37.7960, nwLng: -122.4050, seLat: 37.7880, seLng: -122.3920 } },
+      chinatown: { name: "Chinatown", bounds: { nwLat: 37.7980, nwLng: -122.4100, seLat: 37.7920, seLng: -122.4030 } },
+      union_square: { name: "Union Square", bounds: { nwLat: 37.7920, nwLng: -122.4120, seLat: 37.7850, seLng: -122.4030 } },
+      tenderloin: { name: "Tenderloin", bounds: { nwLat: 37.7880, nwLng: -122.4200, seLat: 37.7800, seLng: -122.4080 } },
+      civic_center: { name: "Civic Center", bounds: { nwLat: 37.7830, nwLng: -122.4250, seLat: 37.7750, seLng: -122.4130 } },
+      embarcadero: { name: "Embarcadero", bounds: { nwLat: 37.8050, nwLng: -122.4000, seLat: 37.7850, seLng: -122.3850 } },
+      rincon_hill: { name: "Rincon Hill", bounds: { nwLat: 37.7900, nwLng: -122.3950, seLat: 37.7830, seLng: -122.3850 } },
+      south_beach: { name: "South Beach", bounds: { nwLat: 37.7870, nwLng: -122.3950, seLat: 37.7780, seLng: -122.3850 } },
+      north_beach: { name: "North Beach", bounds: { nwLat: 37.8080, nwLng: -122.4180, seLat: 37.7970, seLng: -122.4020 } },
+      telegraph_hill: { name: "Telegraph Hill", bounds: { nwLat: 37.8050, nwLng: -122.4080, seLat: 37.7980, seLng: -122.3990 } },
+      russian_hill: { name: "Russian Hill", bounds: { nwLat: 37.8030, nwLng: -122.4250, seLat: 37.7940, seLng: -122.4100 } },
+      nob_hill: { name: "Nob Hill", bounds: { nwLat: 37.7950, nwLng: -122.4200, seLat: 37.7880, seLng: -122.4080 } },
+      marina: { name: "Marina", bounds: { nwLat: 37.8080, nwLng: -122.4500, seLat: 37.7980, seLng: -122.4280 } },
+      pacific_heights: { name: "Pacific Heights", bounds: { nwLat: 37.7980, nwLng: -122.4450, seLat: 37.7870, seLng: -122.4200 } },
+      japantown: { name: "Japantown", bounds: { nwLat: 37.7870, nwLng: -122.4350, seLat: 37.7820, seLng: -122.4280 } },
+      presidio: { name: "Presidio", bounds: { nwLat: 37.8050, nwLng: -122.4850, seLat: 37.7850, seLng: -122.4450 } },
+      sea_cliff: { name: "Sea Cliff", bounds: { nwLat: 37.7900, nwLng: -122.4950, seLat: 37.7820, seLng: -122.4780 } },
+      lands_end: { name: "Lands End", bounds: { nwLat: 37.7900, nwLng: -122.5150, seLat: 37.7780, seLng: -122.4950 } },
+      inner_richmond: { name: "Inner Richmond", bounds: { nwLat: 37.7870, nwLng: -122.4650, seLat: 37.7750, seLng: -122.4450 } },
+      outer_richmond: { name: "Outer Richmond", bounds: { nwLat: 37.7870, nwLng: -122.5100, seLat: 37.7750, seLng: -122.4650 } },
+      inner_sunset: { name: "Inner Sunset", bounds: { nwLat: 37.7680, nwLng: -122.4700, seLat: 37.7550, seLng: -122.4500 } },
+      outer_sunset: { name: "Outer Sunset", bounds: { nwLat: 37.7600, nwLng: -122.5100, seLat: 37.7380, seLng: -122.4700 } },
+      parkside: { name: "Parkside", bounds: { nwLat: 37.7450, nwLng: -122.4900, seLat: 37.7350, seLng: -122.4700 } },
+      haight: { name: "Haight-Ashbury", bounds: { nwLat: 37.7750, nwLng: -122.4550, seLat: 37.7660, seLng: -122.4400 } },
+      lower_haight: { name: "Lower Haight", bounds: { nwLat: 37.7750, nwLng: -122.4400, seLat: 37.7700, seLng: -122.4250 } },
+      hayes_valley: { name: "Hayes Valley", bounds: { nwLat: 37.7800, nwLng: -122.4320, seLat: 37.7720, seLng: -122.4180 } },
+      cole_valley: { name: "Cole Valley", bounds: { nwLat: 37.7680, nwLng: -122.4530, seLat: 37.7600, seLng: -122.4420 } },
+      castro: { name: "Castro", bounds: { nwLat: 37.7680, nwLng: -122.4400, seLat: 37.7560, seLng: -122.4280 } },
+      noe_valley: { name: "Noe Valley", bounds: { nwLat: 37.7560, nwLng: -122.4400, seLat: 37.7420, seLng: -122.4200 } },
+      mission: { name: "Mission District", bounds: { nwLat: 37.7680, nwLng: -122.4280, seLat: 37.7480, seLng: -122.4050 } },
+      soma: { name: "SoMa", bounds: { nwLat: 37.7880, nwLng: -122.4150, seLat: 37.7700, seLng: -122.3900 } },
+      mission_bay: { name: "Mission Bay", bounds: { nwLat: 37.7780, nwLng: -122.4000, seLat: 37.7650, seLng: -122.3850 } },
+      twin_peaks: { name: "Twin Peaks", bounds: { nwLat: 37.7600, nwLng: -122.4550, seLat: 37.7480, seLng: -122.4380 } },
+      diamond_heights: { name: "Diamond Heights", bounds: { nwLat: 37.7480, nwLng: -122.4450, seLat: 37.7380, seLng: -122.4300 } },
+      glen_park: { name: "Glen Park", bounds: { nwLat: 37.7420, nwLng: -122.4400, seLat: 37.7280, seLng: -122.4250 } },
+      forest_hill: { name: "Forest Hill", bounds: { nwLat: 37.7550, nwLng: -122.4650, seLat: 37.7450, seLng: -122.4500 } },
+      west_portal: { name: "West Portal", bounds: { nwLat: 37.7450, nwLng: -122.4700, seLat: 37.7350, seLng: -122.4580 } },
+      st_francis_wood: { name: "St. Francis Wood", bounds: { nwLat: 37.7400, nwLng: -122.4700, seLat: 37.7300, seLng: -122.4550 } },
+      bernal_heights: { name: "Bernal Heights", bounds: { nwLat: 37.7480, nwLng: -122.4200, seLat: 37.7320, seLng: -122.4000 } },
+      potrero_hill: { name: "Potrero Hill", bounds: { nwLat: 37.7650, nwLng: -122.4050, seLat: 37.7500, seLng: -122.3900 } },
+      dogpatch: { name: "Dogpatch", bounds: { nwLat: 37.7650, nwLng: -122.3950, seLat: 37.7530, seLng: -122.3850 } },
+      bayview: { name: "Bayview", bounds: { nwLat: 37.7450, nwLng: -122.4000, seLat: 37.7200, seLng: -122.3700 } },
+      hunters_point: { name: "Hunters Point", bounds: { nwLat: 37.7350, nwLng: -122.3900, seLat: 37.7100, seLng: -122.3650 } },
+      excelsior: { name: "Excelsior", bounds: { nwLat: 37.7320, nwLng: -122.4350, seLat: 37.7150, seLng: -122.4100 } },
+      visitacion_valley: { name: "Visitacion Valley", bounds: { nwLat: 37.7200, nwLng: -122.4150, seLat: 37.7080, seLng: -122.3950 } },
+      crocker_amazon: { name: "Crocker Amazon", bounds: { nwLat: 37.7220, nwLng: -122.4400, seLat: 37.7080, seLng: -122.4200 } },
+      ingleside: { name: "Ingleside", bounds: { nwLat: 37.7300, nwLng: -122.4600, seLat: 37.7150, seLng: -122.4400 } },
+      oceanview: { name: "Oceanview", bounds: { nwLat: 37.7200, nwLng: -122.4600, seLat: 37.7100, seLng: -122.4400 } },
+      merced_heights: { name: "Merced Heights", bounds: { nwLat: 37.7180, nwLng: -122.4700, seLat: 37.7100, seLng: -122.4550 } },
+      lakeside: { name: "Lakeside", bounds: { nwLat: 37.7300, nwLng: -122.4850, seLat: 37.7200, seLng: -122.4700 } },
+      stonestown: { name: "Stonestown", bounds: { nwLat: 37.7280, nwLng: -122.4800, seLat: 37.7200, seLng: -122.4700 } }
+    };
+
+    // High-detail SF city boundary (from geoplot-data)
+    const SF_BOUNDARY = [[-122.433961,37.806431],[-122.433993,37.806367],[-122.433943,37.806226],[-122.433951,37.806183],[-122.433873,37.805817],[-122.433851,37.805719],[-122.43355,37.805588],[-122.432171,37.806078],[-122.432595,37.808512],[-122.432,37.807178],[-122.431728,37.809024],[-122.430916,37.80732],[-122.430622,37.809167],[-122.429835,37.807825],[-122.426839,37.808113],[-122.426482,37.80997],[-122.425794,37.810565],[-122.424876,37.810799],[-122.424314,37.810487],[-122.426033,37.810212],[-122.426636,37.808794],[-122.424973,37.806728],[-122.421055,37.808557],[-122.422844,37.810256],[-122.420462,37.808303],[-122.416346,37.80826],[-122.420595,37.811267],[-122.419916,37.811574],[-122.415352,37.809161],[-122.411895,37.809389],[-122.412862,37.810522],[-122.41151,37.811238],[-122.412687,37.810562],[-122.411249,37.80892],[-122.410546,37.808819],[-122.410402,37.809312],[-122.410635,37.809724],[-122.410898,37.810188],[-122.411704,37.809741],[-122.411873,37.81003],[-122.410906,37.810203],[-122.411245,37.811117],[-122.410149,37.811506],[-122.408512,37.811284],[-122.407585,37.808796],[-122.408535,37.811269],[-122.410153,37.811487],[-122.410406,37.811399],[-122.410029,37.811424],[-122.408569,37.811218],[-122.410186,37.811316],[-122.410002,37.811],[-122.410176,37.810233],[-122.410077,37.80992],[-122.408217,37.809788],[-122.410058,37.809886],[-122.409646,37.809089],[-122.409369,37.809046],[-122.409387,37.80872],[-122.406644,37.807818],[-122.406179,37.810069],[-122.405322,37.806867],[-122.404357,37.808873],[-122.404717,37.806971],[-122.402347,37.807827],[-122.402804,37.806023],[-122.400399,37.807262],[-122.400964,37.803564],[-122.398518,37.804602],[-122.399972,37.803225],[-122.397516,37.80347],[-122.399724,37.802176],[-122.397088,37.803022],[-122.396156,37.80192],[-122.398384,37.800673],[-122.395739,37.801473],[-122.397582,37.799774],[-122.39667,37.798822],[-122.394437,37.800182],[-122.394252,37.800074],[-122.396562,37.798709],[-122.393554,37.798652],[-122.395175,37.797121],[-122.39292,37.797971],[-122.394686,37.796587],[-122.393169,37.797508],[-122.394127,37.796863],[-122.392998,37.795561],[-122.39159,37.796205],[-122.391982,37.793872],[-122.388244,37.790007],[-122.385507,37.790549],[-122.387607,37.789787],[-122.385301,37.789777],[-122.387188,37.788774],[-122.385135,37.788122],[-122.387407,37.787241],[-122.384524,37.787391],[-122.384346,37.785726],[-122.387559,37.78546],[-122.385415,37.784607],[-122.387669,37.784399],[-122.386237,37.783406],[-122.387777,37.782868],[-122.384681,37.782546],[-122.387788,37.782275],[-122.384858,37.781799],[-122.387629,37.781451],[-122.384827,37.781254],[-122.387582,37.780945],[-122.384818,37.780759],[-122.387532,37.780462],[-122.384777,37.780314],[-122.387491,37.780025],[-122.384747,37.779537],[-122.38739,37.778937],[-122.384781,37.77916],[-122.384766,37.778979],[-122.390411,37.777142],[-122.384994,37.776321],[-122.386923,37.774328],[-122.381814,37.774615],[-122.381456,37.771917],[-122.38686,37.773273],[-122.385838,37.770683],[-122.385554,37.772154],[-122.385724,37.770592],[-122.383155,37.769709],[-122.385569,37.77018],[-122.385146,37.768147],[-122.38244,37.767692],[-122.384901,37.767536],[-122.382801,37.766784],[-122.385861,37.766599],[-122.387272,37.763605],[-122.384292,37.762135],[-122.383582,37.764254],[-122.38229,37.762372],[-122.382344,37.764612],[-122.381748,37.762405],[-122.381173,37.764933],[-122.381029,37.762224],[-122.383307,37.762082],[-122.381696,37.760647],[-122.381336,37.762148],[-122.381148,37.760158],[-122.380913,37.763336],[-122.379507,37.76025],[-122.379533,37.763466],[-122.379202,37.759938],[-122.381469,37.759573],[-122.380759,37.755242],[-122.384077,37.754659],[-122.37996,37.75203],[-122.376087,37.752249],[-122.375771,37.748707],[-122.39298,37.747588],[-122.376047,37.74714],[-122.374103,37.744966],[-122.372762,37.745505],[-122.367631,37.740134],[-122.37361,37.738821],[-122.367395,37.738218],[-122.3729,37.737042],[-122.37631,37.7384],[-122.374884,37.737313],[-122.375685,37.73288],[-122.371922,37.734209],[-122.367458,37.731947],[-122.365268,37.733804],[-122.36619,37.731916],[-122.365013,37.73283],[-122.36581,37.731715],[-122.362876,37.732143],[-122.3619,37.730088],[-122.35879,37.729783],[-122.362268,37.728514],[-122.357479,37.729245],[-122.360407,37.72822],[-122.356967,37.72871],[-122.3577,37.726282],[-122.361641,37.725219],[-122.357838,37.724624],[-122.361524,37.723775],[-122.365323,37.725522],[-122.359976,37.721629],[-122.36381,37.722102],[-122.359129,37.719298],[-122.363657,37.719055],[-122.358584,37.715883],[-122.362646,37.718021],[-122.363866,37.716727],[-122.360037,37.714298],[-122.363975,37.716581],[-122.365216,37.715352],[-122.365193,37.715177],[-122.361092,37.712851],[-122.361171,37.712752],[-122.365388,37.715237],[-122.364625,37.716466],[-122.374002,37.71891],[-122.377085,37.724237],[-122.38078,37.721759],[-122.386441,37.724473],[-122.382822,37.721875],[-122.383219,37.72011],[-122.376129,37.7161],[-122.380043,37.710607],[-122.377939,37.708607],[-122.376082,37.709692],[-122.374447,37.708617],[-122.379407,37.708421],[-122.386009,37.709999],[-122.393167,37.708402],[-122.42085,37.708335],[-122.502774,37.708089],[-122.508047,37.729755],[-122.513116,37.775992],[-122.514948,37.779719],[-122.512681,37.78412],[-122.506052,37.788192],[-122.499578,37.788704],[-122.496546,37.787287],[-122.487121,37.789611],[-122.480202,37.801417],[-122.477669,37.81096],[-122.474802,37.809179],[-122.469923,37.809435],[-122.46879,37.807003],[-122.463579,37.80488],[-122.440032,37.808833],[-122.446997,37.806534],[-122.44678,37.805405],[-122.447543,37.8064],[-122.447315,37.805309],[-122.442516,37.805951],[-122.442586,37.806579],[-122.444015,37.806454],[-122.442252,37.806779],[-122.44258,37.807182],[-122.433647,37.808184],[-122.435839,37.807681],[-122.435541,37.806876],[-122.432924,37.806879],[-122.434047,37.806718],[-122.433961,37.806431]];
+
+    // Map bounds
+    const MAP_BOUNDS = {
+      minLng: -122.52,
+      maxLng: -122.355,
+      minLat: 37.705,
+      maxLat: 37.815
+    };
+
+    let weatherData = {};
+    let neighborhoodCenters = {};
+    let canvas, ctx;
+    let canvasWidth = 800;
+    let canvasHeight = 720;
+    let currentLayer = 'temp';
+    let devicePixelRatio = 1;
+    let baseMapCanvas = null; // offscreen cache of heatmap + boundary
+    let highlightedKey = null;
+    let highlightAnimFrame = null;
+    let pillOpacities = {}; // per-neighborhood opacity for animation
+
+    // Calculate neighborhood center from bounds
+    function getCenter(bounds) {
+      return {
+        lat: (bounds.nwLat + bounds.seLat) / 2,
+        lng: (bounds.nwLng + bounds.seLng) / 2
+      };
+    }
+
+    // Pre-compute neighborhood centers
+    for (const [key, data] of Object.entries(SF_NEIGHBORHOODS)) {
+      neighborhoodCenters[key] = getCenter(data.bounds);
+    }
+
+    // Convert lat/lng to canvas coordinates
+    function toCanvas(lng, lat) {
+      const x = ((lng - MAP_BOUNDS.minLng) / (MAP_BOUNDS.maxLng - MAP_BOUNDS.minLng)) * canvasWidth;
+      const y = ((MAP_BOUNDS.maxLat - lat) / (MAP_BOUNDS.maxLat - MAP_BOUNDS.minLat)) * canvasHeight;
+      return { x, y };
+    }
+
+    // Convert canvas coordinates to lat/lng
+    function fromCanvas(x, y) {
+      const lng = MAP_BOUNDS.minLng + (x / canvasWidth) * (MAP_BOUNDS.maxLng - MAP_BOUNDS.minLng);
+      const lat = MAP_BOUNDS.maxLat - (y / canvasHeight) * (MAP_BOUNDS.maxLat - MAP_BOUNDS.minLat);
+      return { lat, lng };
+    }
+
+    // Distance between two points
+    function distance(lat1, lng1, lat2, lng2) {
+      return Math.sqrt(Math.pow(lat2 - lat1, 2) + Math.pow(lng2 - lng1, 2));
+    }
+
+    // Find nearest neighborhood to a point
+    function findNearestNeighborhood(lat, lng) {
+      let nearest = null;
+      let minDist = Infinity;
+      for (const [key, center] of Object.entries(neighborhoodCenters)) {
+        const d = distance(lat, lng, center.lat, center.lng);
+        if (d < minDist) {
+          minDist = d;
+          nearest = key;
+        }
+      }
+      return nearest;
+    }
+
+    // Inverse distance weighting interpolation
+    function interpolateValue(lat, lng, getValue, power = 2.5) {
+      const dataPoints = [];
+      for (const [key, data] of Object.entries(weatherData)) {
+        const val = getValue(data);
+        if (val !== null && val !== undefined) {
+          const center = neighborhoodCenters[key];
+          dataPoints.push({ lat: center.lat, lng: center.lng, value: val });
+        }
+      }
+      if (dataPoints.length === 0) return null;
+
+      // Check if point is very close to a data point
+      for (const p of dataPoints) {
+        const d = distance(lat, lng, p.lat, p.lng);
+        if (d < 0.0001) return p.value;
+      }
+
+      let sumWeights = 0;
+      let sumValue = 0;
+      for (const p of dataPoints) {
+        const d = distance(lat, lng, p.lat, p.lng);
+        const w = 1 / Math.pow(d, power);
+        sumWeights += w;
+        sumValue += w * p.value;
+      }
+      return sumValue / sumWeights;
+    }
+
+    // Temperature to color
+    function getTempColor(temp) {
+      const min = 45, max = 75;
+      const t = Math.max(0, Math.min(1, (temp - min) / (max - min)));
+
+      const colors = [
+        { r: 56, g: 189, b: 248 },   // Cold blue
+        { r: 34, g: 197, b: 94 },    // Green
+        { r: 251, g: 191, b: 36 },   // Yellow
+        { r: 249, g: 115, b: 22 },   // Orange
+        { r: 239, g: 68, b: 68 }     // Red
+      ];
+
+      const idx = t * (colors.length - 1);
+      const i = Math.floor(idx);
+      const f = idx - i;
+      const c1 = colors[Math.min(i, colors.length - 1)];
+      const c2 = colors[Math.min(i + 1, colors.length - 1)];
+
+      return {
+        r: Math.round(c1.r + (c2.r - c1.r) * f),
+        g: Math.round(c1.g + (c2.g - c1.g) * f),
+        b: Math.round(c1.b + (c2.b - c1.b) * f)
+      };
+    }
+
+    // Compute humidity range from actual sensor data only
+    function getHumidityRange() {
+      let min = Infinity, max = -Infinity;
+      for (const d of Object.values(weatherData)) {
+        if (d.sensor_count > 0 && d.humidity !== null && d.humidity !== undefined) {
+          if (d.humidity < min) min = d.humidity;
+          if (d.humidity > max) max = d.humidity;
+        }
+      }
+      if (min === Infinity) return { min: 30, max: 100 };
+      return { min: Math.round(min), max: Math.round(max) };
+    }
+
+    let cachedHumidityRange = null;
+
+    // Humidity to color using dynamic range and high-contrast ramp
+    function getHumidityColor(humidity) {
+      if (!cachedHumidityRange) cachedHumidityRange = getHumidityRange();
+      const { min, max } = cachedHumidityRange;
+      const t = Math.max(0, Math.min(1, (humidity - min) / (max - min)));
+
+      // High-contrast ramp: light warm → mid teal → deep navy
+      const colors = [
+        { r: 240, g: 228, b: 210 },  // Light warm cream
+        { r: 164, g: 210, b: 200 },  // Soft sage
+        { r: 70,  g: 160, b: 180 },  // Teal
+        { r: 30,  g: 80,  b: 140 },  // Deep blue
+        { r: 15,  g: 30,  b: 70 }    // Dark navy
+      ];
+
+      const idx = t * (colors.length - 1);
+      const i = Math.floor(idx);
+      const f = idx - i;
+      const c1 = colors[Math.min(i, colors.length - 1)];
+      const c2 = colors[Math.min(i + 1, colors.length - 1)];
+
+      return {
+        r: Math.round(c1.r + (c2.r - c1.r) * f),
+        g: Math.round(c1.g + (c2.g - c1.g) * f),
+        b: Math.round(c1.b + (c2.b - c1.b) * f)
+      };
+    }
+
+    // Check if point is inside SF boundary
+    function isInsideSF(lng, lat) {
+      let inside = false;
+      for (let i = 0, j = SF_BOUNDARY.length - 1; i < SF_BOUNDARY.length; j = i++) {
+        const xi = SF_BOUNDARY[i][0], yi = SF_BOUNDARY[i][1];
+        const xj = SF_BOUNDARY[j][0], yj = SF_BOUNDARY[j][1];
+        if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) {
+          inside = !inside;
+        }
+      }
+      return inside;
+    }
+
+    // Draw rounded rectangle (pill shape)
+    function drawPill(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    // Draw the map
+    function drawMap() {
+      if (!ctx) return;
+      cachedHumidityRange = null;
+
+      const dpr = devicePixelRatio;
+      ctx.clearRect(0, 0, canvasWidth * dpr, canvasHeight * dpr);
+
+      // Draw background
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(0, 0, canvasWidth * dpr, canvasHeight * dpr);
+
+      // Create image data for pixel-level gradient
+      const imageData = ctx.createImageData(canvasWidth * dpr, canvasHeight * dpr);
+      const data = imageData.data;
+      const step = 2;
+
+      for (let y = 0; y < canvasHeight * dpr; y += step) {
+        for (let x = 0; x < canvasWidth * dpr; x += step) {
+          const { lat, lng } = fromCanvas(x / dpr, y / dpr);
+
+          if (isInsideSF(lng, lat)) {
+            let color;
+            if (currentLayer === 'temp') {
+              const temp = interpolateValue(lat, lng, d => d.temp_f);
+              if (temp !== null) {
+                color = getTempColor(temp);
+              }
+            } else {
+              const humidity = interpolateValue(lat, lng, d => d.humidity);
+              if (humidity !== null) {
+                color = getHumidityColor(humidity);
+              }
+            }
+
+            if (color) {
+              for (let dy = 0; dy < step && y + dy < canvasHeight * dpr; dy++) {
+                for (let dx = 0; dx < step && x + dx < canvasWidth * dpr; dx++) {
+                  const idx = ((y + dy) * canvasWidth * dpr + (x + dx)) * 4;
+                  data[idx] = color.r;
+                  data[idx + 1] = color.g;
+                  data[idx + 2] = color.b;
+                  data[idx + 3] = 255;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      ctx.putImageData(imageData, 0, 0);
+
+      // Draw SF boundary outline
+      ctx.beginPath();
+      const first = toCanvas(SF_BOUNDARY[0][0], SF_BOUNDARY[0][1]);
+      ctx.moveTo(first.x * dpr, first.y * dpr);
+      for (let i = 1; i < SF_BOUNDARY.length; i++) {
+        const pt = toCanvas(SF_BOUNDARY[i][0], SF_BOUNDARY[i][1]);
+        ctx.lineTo(pt.x * dpr, pt.y * dpr);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2 * dpr;
+      ctx.stroke();
+
+      // Cache the base map (heatmap + boundary) to offscreen canvas
+      baseMapCanvas = document.createElement('canvas');
+      baseMapCanvas.width = canvasWidth * dpr;
+      baseMapCanvas.height = canvasHeight * dpr;
+      baseMapCanvas.getContext('2d').drawImage(canvas, 0, 0);
+
+      // Reset pill opacities
+      pillOpacities = {};
+
+      // Draw pills on top
+      drawLabels();
+    }
+
+    // Draw neighborhood label pills (cheap — called on hover changes)
+    function drawLabels() {
+      if (!ctx || !baseMapCanvas) return;
+      const dpr = devicePixelRatio;
+
+      // Restore base map
+      ctx.clearRect(0, 0, canvasWidth * dpr, canvasHeight * dpr);
+      ctx.drawImage(baseMapCanvas, 0, 0);
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      for (const [key, wData] of Object.entries(weatherData)) {
+        const center = neighborhoodCenters[key];
+        const pos = toCanvas(center.lng, center.lat);
+        if (!isInsideSF(center.lng, center.lat)) continue;
+
+        const temp = wData.temp_f;
+        const humidity = wData.humidity;
+        const displayValue = currentLayer === 'temp'
+          ? (temp !== null ? `${Math.round(temp)}°` : '—')
+          : (humidity !== null ? `${Math.round(humidity)}%` : '—');
+
+        const opacity = pillOpacities[key] !== undefined ? pillOpacities[key] : 0.5;
+
+        // Draw pill background
+        const pillWidth = 42 * dpr;
+        const pillHeight = 28 * dpr;
+        const pillX = pos.x * dpr - pillWidth / 2;
+        const pillY = pos.y * dpr - pillHeight / 2;
+
+        drawPill(ctx, pillX, pillY, pillWidth, pillHeight, 8 * dpr);
+        ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`;
+        ctx.fill();
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.5 * dpr;
+        ctx.stroke();
+
+        // Draw value
+        ctx.font = `600 ${13 * dpr}px Inter, system-ui, sans-serif`;
+        ctx.fillStyle = '#1e293b';
+        ctx.fillText(displayValue, pos.x * dpr, pos.y * dpr);
+      }
+    }
+
+    // Animate highlight transitions — runs a loop that moves ALL pills toward their target
+    let lastHighlightTime = 0;
+
+    function setHighlight(key) {
+      if (key === highlightedKey) return;
+      highlightedKey = key;
+      // Ensure the new key is tracked so the animation loop picks it up
+      if (key && pillOpacities[key] === undefined) {
+        pillOpacities[key] = 0.5;
+      }
+      // Start animation loop if not already running
+      if (!highlightAnimFrame) {
+        lastHighlightTime = performance.now();
+        highlightAnimFrame = requestAnimationFrame(animateHighlights);
+      }
+    }
+
+    function animateHighlights(now) {
+      const dt = now - lastHighlightTime;
+      lastHighlightTime = now;
+      // Move up to 0.5 opacity units over 150ms
+      const delta = (dt / 150) * 0.5;
+      let settled = true;
+
+      for (const k of Object.keys(pillOpacities)) {
+        const target = (k === highlightedKey) ? 1.0 : 0.5;
+        const current = pillOpacities[k];
+
+        if (current < target) {
+          pillOpacities[k] = Math.min(target, current + delta);
+        } else if (current > target) {
+          pillOpacities[k] = Math.max(target, current - delta);
+        }
+
+        // Remove keys that have settled back to the default 0.5
+        if (pillOpacities[k] === 0.5 && k !== highlightedKey) {
+          delete pillOpacities[k];
+        } else if (pillOpacities[k] !== target) {
+          settled = false;
+        }
+      }
+
+      drawLabels();
+
+      if (!settled) {
+        highlightAnimFrame = requestAnimationFrame(animateHighlights);
+      } else {
+        highlightAnimFrame = null;
+      }
+    }
+
+    // Setup tooltip
+    function setupTooltip() {
+      const tooltip = document.getElementById('tooltip');
+      const tooltipName = document.getElementById('tooltip-name');
+      const tooltipTemp = document.getElementById('tooltip-temp');
+      const tooltipHumidity = document.getElementById('tooltip-humidity');
+      const tooltipSensors = document.getElementById('tooltip-sensors');
+      const tooltipInterpolated = document.getElementById('tooltip-interpolated');
+      let isTouchDevice = false;
+      let touchStartTime = 0;
+      let touchHoldTimer = null;
+      let isLongPress = false;
+      let hideTimer = null;
+      let lastNearestKey = null;
+      let pendingMouseMove = null;
+
+      function showTooltip(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = (clientX - rect.left) * (canvasWidth / rect.width);
+        const y = (clientY - rect.top) * (canvasHeight / rect.height);
+        const { lat, lng } = fromCanvas(x, y);
+
+        const nearestKey = findNearestNeighborhood(lat, lng);
+        if (!nearestKey || !weatherData[nearestKey]) {
+          lastNearestKey = null;
+          setHighlight(null);
+          tooltip.classList.remove('visible');
+          return false;
+        }
+
+        // Position tooltip immediately (even if same neighborhood)
+        const padding = 15;
+        if (isTouchDevice) {
+          const tooltipWidth = 200;
+          tooltip.style.left = Math.max(10, Math.min(clientX - tooltipWidth / 2, window.innerWidth - tooltipWidth - 10)) + 'px';
+          const above = clientY - 120;
+          tooltip.style.top = (above < 10 ? clientY + 60 : above) + 'px';
+        } else {
+          let tooltipX = clientX + padding;
+          let tooltipY = clientY + padding;
+          const tooltipRect = tooltip.getBoundingClientRect();
+          if (tooltipX + tooltipRect.width > window.innerWidth) {
+            tooltipX = clientX - tooltipRect.width - padding;
+          }
+          if (tooltipY + tooltipRect.height > window.innerHeight) {
+            tooltipY = clientY - tooltipRect.height - padding;
+          }
+          tooltip.style.left = tooltipX + 'px';
+          tooltip.style.top = tooltipY + 'px';
+        }
+        tooltip.classList.add('visible');
+
+        // Skip DOM content updates if still on the same neighborhood
+        if (nearestKey === lastNearestKey) return true;
+        lastNearestKey = nearestKey;
+        setHighlight(nearestKey);
+
+        const data = weatherData[nearestKey];
+        const name = SF_NEIGHBORHOODS[nearestKey]?.name || nearestKey;
+        const isInterpolated = data.sensor_count === 0;
+
+        tooltipName.textContent = name;
+        if (currentLayer === 'temp') {
+          tooltipTemp.textContent =
+            data.temp_f !== null ? `${Math.round(data.temp_f)}°F` : '—';
+          tooltipHumidity.textContent =
+            data.humidity !== null ? `💧 ${Math.round(data.humidity)}% humidity` : '';
+        } else {
+          tooltipTemp.textContent =
+            data.humidity !== null ? `${Math.round(data.humidity)}%` : '—';
+          tooltipHumidity.textContent =
+            data.temp_f !== null ? `🌡️ ${Math.round(data.temp_f)}°F` : '';
+        }
+        tooltipSensors.textContent =
+          `📡 ${data.sensor_count} sensor${data.sensor_count !== 1 ? 's' : ''}`;
+        tooltipInterpolated.textContent =
+          isInterpolated ? '(estimated from nearby)' : '';
+
+        return true;
+      }
+
+      // Mouse events (desktop) — throttled to animation frames
+      canvas.addEventListener('mousemove', (e) => {
+        if (isTouchDevice) return;
+        if (pendingMouseMove) return;
+        pendingMouseMove = requestAnimationFrame(() => {
+          showTooltip(e.clientX, e.clientY);
+          pendingMouseMove = null;
+        });
+      });
+
+      canvas.addEventListener('mouseleave', () => {
+        if (pendingMouseMove) {
+          cancelAnimationFrame(pendingMouseMove);
+          pendingMouseMove = null;
+        }
+        lastNearestKey = null;
+        setHighlight(null);
+        tooltip.classList.remove('visible');
+      });
+
+      // Touch events (mobile)
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let isDragging = false;
+      const dragThreshold = 10; // pixels
+
+      canvas.addEventListener('touchstart', (e) => {
+        isTouchDevice = true;
+        touchStartTime = Date.now();
+        isLongPress = false;
+        isDragging = false;
+
+        if (e.touches.length === 1) {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }
+
+        if (hideTimer) {
+          clearTimeout(hideTimer);
+          hideTimer = null;
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1) {
+          const dx = e.touches[0].clientX - touchStartX;
+          const dy = e.touches[0].clientY - touchStartY;
+          if (Math.abs(dx) > dragThreshold || Math.abs(dy) > dragThreshold) {
+            isDragging = true;
+          }
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchend', (e) => {
+        if (!isDragging) {
+          // It was a tap — show tooltip at the tap location
+          showTooltip(touchStartX, touchStartY);
+        }
+
+        // Auto-hide after delay
+        hideTimer = setTimeout(() => {
+          tooltip.classList.remove('visible');
+          lastNearestKey = null;
+          setHighlight(null);
+        }, 2000);
+      });
+
+      canvas.addEventListener('touchcancel', () => {
+        if (touchHoldTimer) {
+          clearTimeout(touchHoldTimer);
+          touchHoldTimer = null;
+        }
+        tooltip.classList.remove('visible');
+      });
+
+      // Hide tooltip when tapping elsewhere
+      document.addEventListener('touchstart', (e) => {
+        if (!canvas.contains(e.target) && !tooltip.contains(e.target)) {
+          tooltip.classList.remove('visible');
+        }
+      }, { passive: true });
+    }
+
+    // Setup layer tabs
+    function setupTabs() {
+      const tabs = document.querySelectorAll('.layer-tab');
+      const scaleBar = document.getElementById('scale-bar');
+      const scaleLabel = document.getElementById('scale-label');
+      const scaleLabels = document.getElementById('scale-labels');
+
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          tabs.forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          currentLayer = tab.dataset.layer;
+
+          if (currentLayer === 'temp') {
+            scaleLabel.textContent = 'Temperature';
+            scaleBar.className = 'scale-bar temp';
+            scaleLabels.innerHTML = '<span>45°F</span><span>60°F</span><span>75°F</span>';
+          } else {
+            scaleLabel.textContent = 'Humidity';
+            scaleBar.className = 'scale-bar humidity';
+            const range = getHumidityRange();
+            const mid = Math.round((range.min + range.max) / 2);
+            scaleLabels.innerHTML = `<span>${range.min}%</span><span>${mid}%</span><span>${range.max}%</span>`;
+          }
+
+          drawMap();
+        });
+      });
+    }
+
+    // Interpolate missing data
+    function interpolateMissingData(neighborhoods) {
+      const result = { ...neighborhoods };
+      const keysWithData = Object.keys(neighborhoods).filter(
+        k => neighborhoods[k].sensor_count > 0 && neighborhoods[k].temp_f !== null
+      );
+
+      for (const key of Object.keys(SF_NEIGHBORHOODS)) {
+        if (!result[key] || result[key].sensor_count === 0 || result[key].temp_f === null) {
+          const center = neighborhoodCenters[key];
+          const distances = keysWithData.map(k => ({
+            key: k,
+            dist: distance(center.lat, center.lng, neighborhoodCenters[k].lat, neighborhoodCenters[k].lng)
+          })).sort((a, b) => a.dist - b.dist).slice(0, 3);
+
+          if (distances.length > 0) {
+            let sumWeights = 0, sumTemp = 0, sumHumidity = 0;
+            let hasHumidity = false;
+
+            for (const { key: k, dist } of distances) {
+              const w = 1 / Math.pow(dist, 2);
+              sumWeights += w;
+              sumTemp += w * neighborhoods[k].temp_f;
+              if (neighborhoods[k].humidity !== null) {
+                sumHumidity += w * neighborhoods[k].humidity;
+                hasHumidity = true;
+              }
+            }
+
+            result[key] = {
+              temp_f: Math.round(sumTemp / sumWeights),
+              humidity: hasHumidity ? Math.round(sumHumidity / sumWeights) : null,
+              sensor_count: 0
+            };
+          }
+        }
+      }
+      return result;
+    }
+
+    // Fetch weather data
+    async function fetchWeather() {
+      try {
+        const res = await fetch('https://microclimates.solofounders.com/sf-weather');
+        const data = await res.json();
+
+        if (data.updated) {
+          const d = new Date(data.updated);
+          document.getElementById('update-time').textContent =
+            `Live · Updated ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+        }
+
+        if (data.neighborhoods) {
+          weatherData = interpolateMissingData(data.neighborhoods);
+        }
+
+        drawMap();
+        document.getElementById('loading').classList.add('hidden');
+        setupTooltip();
+
+      } catch (err) {
+        console.error('Fetch error:', err);
+        document.getElementById('loading').innerHTML = `
+          <div style="text-align: center; padding: 2rem;">
+            <p style="color: #ef4444; font-weight: 600; margin-bottom: 0.5rem;">Unable to load weather data</p>
+            <p style="color: #64748b;">Please refresh to try again</p>
+          </div>
+        `;
+      }
+    }
+
+    // Initialize/resize canvas with HiDPI support
+    function initCanvas() {
+      canvas = document.getElementById('weather-canvas');
+      ctx = canvas.getContext('2d');
+      devicePixelRatio = window.devicePixelRatio || 1;
+
+      // Get container width and calculate height to maintain aspect ratio
+      const wrapper = canvas.parentElement;
+      const containerWidth = wrapper.clientWidth - 32; // Account for padding
+      const aspectRatio = 720 / 800;
+
+      canvasWidth = Math.min(800, containerWidth);
+      canvasHeight = Math.round(canvasWidth * aspectRatio);
+
+      canvas.width = canvasWidth * devicePixelRatio;
+      canvas.height = canvasHeight * devicePixelRatio;
+      canvas.style.width = canvasWidth + 'px';
+      canvas.style.height = canvasHeight + 'px';
+
+      // Draw placeholder
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(0, 0, canvasWidth * devicePixelRatio, canvasHeight * devicePixelRatio);
+
+      // Draw SF outline placeholder
+      ctx.beginPath();
+      const first = toCanvas(SF_BOUNDARY[0][0], SF_BOUNDARY[0][1]);
+      ctx.moveTo(first.x * devicePixelRatio, first.y * devicePixelRatio);
+      for (let i = 1; i < SF_BOUNDARY.length; i++) {
+        const pt = toCanvas(SF_BOUNDARY[i][0], SF_BOUNDARY[i][1]);
+        ctx.lineTo(pt.x * devicePixelRatio, pt.y * devicePixelRatio);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2 * devicePixelRatio;
+      ctx.stroke();
+    }
+
+    // Handle window resize — resize canvas immediately, debounce the expensive redraw
+    let resizeDrawTimeout;
+    function resizeCanvas() {
+      const wrapper = canvas.parentElement;
+      const containerWidth = wrapper.clientWidth - 32;
+      const aspectRatio = 720 / 800;
+
+      canvasWidth = Math.min(800, containerWidth);
+      canvasHeight = Math.round(canvasWidth * aspectRatio);
+
+      canvas.width = canvasWidth * devicePixelRatio;
+      canvas.height = canvasHeight * devicePixelRatio;
+      canvas.style.width = canvasWidth + 'px';
+      canvas.style.height = canvasHeight + 'px';
+    }
+
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      clearTimeout(resizeDrawTimeout);
+      resizeDrawTimeout = setTimeout(() => {
+        if (Object.keys(weatherData).length > 0) {
+          drawMap();
+        }
+      }, 100);
+    });
+
+    // Initialize
+    initCanvas();
+    setupTabs();
+    fetchWeather();
+  </script>
+</body>
+</html>
